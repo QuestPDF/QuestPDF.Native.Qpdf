@@ -1,0 +1,231 @@
+%PDF-1.3
+%¿÷¢þ
+%QDF-1.0
+
+1 0 obj
+<<
+  /AF [
+    2 0 R
+    3 0 R
+    4 0 R
+  ]
+  /Names <<
+    /EmbeddedFiles 5 0 R
+  >>
+  /PageMode /UseAttachments
+  /Pages 6 0 R
+  /Type /Catalog
+>>
+endobj
+
+2 0 obj
+<<
+  /AFRelationship /Supplement
+  /EF <<
+    /F 7 0 R
+    /UF 7 0 R
+  >>
+  /F (auto-1)
+  /Type /Filespec
+  /UF (auto-1)
+>>
+endobj
+
+3 0 obj
+<<
+  /AFRelationship /Supplement
+  /Desc (two words)
+  /EF <<
+    /F 9 0 R
+    /UF 9 0 R
+  >>
+  /F (auto-Three.txt)
+  /Type /Filespec
+  /UF (auto-Three.txt)
+>>
+endobj
+
+4 0 obj
+<<
+  /AFRelationship /Supplement
+  /EF <<
+    /F 11 0 R
+    /UF 11 0 R
+  >>
+  /F (auto-2)
+  /Type /Filespec
+  /UF (auto-2)
+>>
+endobj
+
+5 0 obj
+<<
+  /Names [
+    (auto-1)
+    2 0 R
+    (auto-3)
+    3 0 R
+    (auto-Two)
+    4 0 R
+  ]
+>>
+endobj
+
+6 0 obj
+<<
+  /Count 1
+  /Kids [
+    13 0 R
+  ]
+  /Type /Pages
+>>
+endobj
+
+7 0 obj
+<<
+  /Params <<
+    /CheckSum <a857d18d3fc23ad412122ef040733331>
+    /CreationDate (D:20210210091359-05'00')
+    /ModDate (D:20210210141359Z)
+    /Size 12
+  >>
+  /Subtype /text#2fplain
+  /Type /EmbeddedFile
+  /Length 8 0 R
+>>
+stream
+attachment 1
+endstream
+endobj
+
+%QDF: ignore_newline
+8 0 obj
+12
+endobj
+
+9 0 obj
+<<
+  /Params <<
+    /CheckSum <d6c7ac7cf295ae133fea186cfd068dab>
+    /CreationDate (D:20210210091359-05'00')
+    /ModDate (D:20210210141359Z)
+    /Size 12
+  >>
+  /Type /EmbeddedFile
+  /Length 10 0 R
+>>
+stream
+attachment 3
+endstream
+endobj
+
+%QDF: ignore_newline
+10 0 obj
+12
+endobj
+
+11 0 obj
+<<
+  /Params <<
+    /CheckSum <9f991a5669c47a94f9350f53e3953e57>
+    /CreationDate (D:20210210091359-05'00')
+    /ModDate (D:20210210141359Z)
+    /Size 12
+  >>
+  /Type /EmbeddedFile
+  /Length 12 0 R
+>>
+stream
+attachment 2
+endstream
+endobj
+
+%QDF: ignore_newline
+12 0 obj
+12
+endobj
+
+%% Page 1
+13 0 obj
+<<
+  /Contents 14 0 R
+  /MediaBox [
+    0
+    0
+    612
+    792
+  ]
+  /Parent 6 0 R
+  /Resources <<
+    /Font <<
+      /F1 16 0 R
+    >>
+    /ProcSet 17 0 R
+  >>
+  /Type /Page
+>>
+endobj
+
+%% Contents for page 1
+14 0 obj
+<<
+  /Length 15 0 R
+>>
+stream
+BT
+  /F1 24 Tf
+  72 720 Td
+  (Potato) Tj
+ET
+endstream
+endobj
+
+15 0 obj
+44
+endobj
+
+16 0 obj
+<<
+  /BaseFont /Helvetica
+  /Encoding /WinAnsiEncoding
+  /Name /F1
+  /Subtype /Type1
+  /Type /Font
+>>
+endobj
+
+17 0 obj
+[
+  /PDF
+  /Text
+]
+endobj
+
+xref
+0 18
+0000000000 65535 f 
+0000000025 00000 n 
+0000000191 00000 n 
+0000000331 00000 n 
+0000000507 00000 n 
+0000000649 00000 n 
+0000000757 00000 n 
+0000000830 00000 n 
+0000001123 00000 n 
+0000001142 00000 n 
+0000001411 00000 n 
+0000001431 00000 n 
+0000001701 00000 n 
+0000001731 00000 n 
+0000001950 00000 n 
+0000002051 00000 n 
+0000002071 00000 n 
+0000002190 00000 n 
+trailer <<
+  /Root 1 0 R
+  /Size 18
+  /ID [<31415926535897932384626433832795><31415926535897932384626433832795>]
+>>
+startxref
+2226
+%%EOF
