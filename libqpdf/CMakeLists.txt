@@ -543,7 +543,9 @@ if(BUILD_SHARED_LIBS)
       # Ensure the DLLs are striped in Release mode.
       set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
     endif()
-    if(MSVC)
+    # QuestPDF: keep the static C runtime (LIBCMT) when the build selects it with
+    # CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+    if(MSVC AND NOT CMAKE_MSVC_RUNTIME_LIBRARY MATCHES "^MultiThreaded(Debug)?$")
       # Avoid linker warning from mixing libraries built with /MT and /MD.
       set_target_properties(${SHARED_LIB}
         PROPERTIES LINK_FLAGS "/NODEFAULTLIB:LIBCMT /NODEFAULTLIB:LIBCMTD")
