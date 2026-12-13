@@ -99,7 +99,7 @@ qpdf_get_qpdf_version()
 int
 questpdf_get_compatibility_version()
 {
-    return 6;
+    return 7;
 }
 
 // obsolete
