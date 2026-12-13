@@ -435,6 +435,36 @@ else()
   set(OBJECT_LIB_IS_PIC OFF)
 endif()
 
+# QuestPDF: with QUESTPDF_LIMIT_EXPORTS, the shared library exports only the
+# functions listed in questpdf_exports.txt. The list is turned into a linker
+# version script (ELF), an exported symbols list (macOS) or a module definition
+# file (Windows) further below.
+set(questpdf_exports)
+set(libqpdf_export_definition libqpdf_EXPORTS)
+if(QUESTPDF_LIMIT_EXPORTS)
+  set(questpdf_exports_file "${CMAKE_CURRENT_SOURCE_DIR}/questpdf_exports.txt")
+  set_property(DIRECTORY APPEND PROPERTY
+    CMAKE_CONFIGURE_DEPENDS "${questpdf_exports_file}")
+  file(STRINGS "${questpdf_exports_file}" questpdf_exports_lines)
+  foreach(line IN LISTS questpdf_exports_lines)
+    string(STRIP "${line}" line)
+    if(line MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
+      list(APPEND questpdf_exports ${line})
+    elseif(NOT (line STREQUAL "" OR line MATCHES "^#"))
+      message(FATAL_ERROR "${questpdf_exports_file}: invalid line: ${line}")
+    endif()
+  endforeach()
+  if(NOT questpdf_exports)
+    message(FATAL_ERROR "${questpdf_exports_file} lists no functions")
+  endif()
+  if(WIN32)
+    # On Windows, QPDF_DLL means __declspec(dllexport) when libqpdf_EXPORTS
+    # is defined, and the linker exports every function marked that way.
+    # Leave it undefined; the module definition file names the exports.
+    set(libqpdf_export_definition)
+  endif()
+endif()
+
 # Build an "object library" for use in libtests so we don't have to
 # export symbols that are not officially part of the public API. If we
 # are building static libraries, the object library won't use
@@ -443,8 +473,8 @@ endif()
 # use PIC for the object library so we don't have to compile twice.
 set(OBJECT_LIB libqpdf_object)
 add_library(${OBJECT_LIB} OBJECT ${libqpdf_SOURCES})
-if(OBJECT_LIB_IS_PIC)
-  target_compile_definitions(${OBJECT_LIB} PRIVATE libqpdf_EXPORTS)
+if(OBJECT_LIB_IS_PIC AND libqpdf_export_definition)
+  target_compile_definitions(${OBJECT_LIB} PRIVATE ${libqpdf_export_definition})
 endif()
 set_target_properties(${OBJECT_LIB} PROPERTIES
   POSITION_INDEPENDENT_CODE ${OBJECT_LIB_IS_PIC})
@@ -512,14 +542,31 @@ VERS_2 {
   if(HAVE_LD_SCRIPT)
     set(LD_VERSION_FLAGS
       -Wl,--version-script=${CMAKE_CURRENT_BINARY_DIR}/libqpdf.map PARENT_SCOPE)
-    configure_file(
-      "${qpdf_SOURCE_DIR}/libqpdf.map.in"
-      "${CMAKE_CURRENT_BINARY_DIR}/libqpdf.map"
-      NEWLINE_STYLE UNIX)
+    if(questpdf_exports)
+      # QuestPDF: the listed functions are global, everything else is local.
+      list(JOIN questpdf_exports ";\n    " questpdf_global)
+      file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libqpdf.map"
+"LIBQPDF_${qpdf_SOVERSION} {
+  global:
+    ${questpdf_global};
+  local:
+    *;
+};
+")
+    else()
+      configure_file(
+        "${qpdf_SOURCE_DIR}/libqpdf.map.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/libqpdf.map"
+        NEWLINE_STYLE UNIX)
+    endif()
   endif()
 endfunction()
 if(NOT WIN32)
   ld_version_script()
+endif()
+if(questpdf_exports AND NOT (WIN32 OR APPLE OR LD_VERSION_FLAGS))
+  message(FATAL_ERROR
+    "QUESTPDF_LIMIT_EXPORTS needs a linker that supports version scripts")
 endif()
 
 if(BUILD_SHARED_LIBS)
@@ -568,7 +615,27 @@ if(BUILD_SHARED_LIBS)
   set_property(TARGET ${SHARED_LIB} PROPERTY VERSION)
   set_property(TARGET ${SHARED_LIB} PROPERTY SOVERSION)
 
-  target_compile_definitions(${SHARED_LIB} PRIVATE libqpdf_EXPORTS)
+  if(libqpdf_export_definition)
+    target_compile_definitions(${SHARED_LIB}
+      PRIVATE ${libqpdf_export_definition})
+  endif()
+  if(questpdf_exports AND APPLE)
+    # QuestPDF: the macOS linker takes the list as a file of symbol names,
+    # which carry a leading underscore.
+    list(JOIN questpdf_exports "\n_" questpdf_symbols)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/questpdf_exports_macos.txt"
+      "_${questpdf_symbols}\n")
+    target_link_options(${SHARED_LIB} PRIVATE
+      "-Wl,-exported_symbols_list,${CMAKE_CURRENT_BINARY_DIR}/questpdf_exports_macos.txt")
+  elseif(questpdf_exports AND WIN32)
+    # QuestPDF: a module definition file. The names are undecorated, also for
+    # 32-bit x86.
+    list(JOIN questpdf_exports "\n  " questpdf_symbols)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/questpdf_qpdf.def"
+      "EXPORTS\n  ${questpdf_symbols}\n")
+    target_sources(${SHARED_LIB} PRIVATE
+      "${CMAKE_CURRENT_BINARY_DIR}/questpdf_qpdf.def")
+  endif()
   target_include_directories(${SHARED_LIB}
     SYSTEM PRIVATE ${dep_include_directories})
   target_include_directories(${SHARED_LIB}

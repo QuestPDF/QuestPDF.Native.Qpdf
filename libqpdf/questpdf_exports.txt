@@ -1,0 +1,42 @@
+# QuestPDF: the functions that the shared library exports when it is built with
+# -DQUESTPDF_LIMIT_EXPORTS=ON. One name per line; empty lines and lines that start
+# with # are ignored.
+#
+# The list must contain every function that the managed code of QuestPDF imports with
+# [DllImport] (QuestPDF/Qpdf/QpdfAPI.cs). Everything else stays internal to the library,
+# so the linker removes the code that these functions do not reach.
+
+# Compatibility check
+questpdf_get_compatibility_version
+
+# Jobs
+qpdfjob_init
+qpdfjob_cleanup
+qpdfjob_initialize_from_json
+qpdfjob_create_qpdf
+qpdfjob_write_qpdf
+qpdfjob_set_logger
+
+# Jobs: in-memory input and output
+qpdfjob_register_buffer_input
+qpdfjob_register_buffer_output
+
+# Jobs: XMP metadata
+questpdf_job_get_xmp_metadata
+questpdf_job_set_xmp_metadata
+qpdf_oh_free_buffer
+
+# Documents: created by a job, or opened to count the pages
+qpdf_init
+qpdf_cleanup
+qpdf_read
+qpdf_read_memory
+qpdf_get_num_pages
+qpdf_set_suppress_warnings
+qpdf_has_error
+qpdf_get_error
+
+# Logging
+qpdflogger_create
+qpdflogger_cleanup
+qpdflogger_set_error

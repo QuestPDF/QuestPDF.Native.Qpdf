@@ -113,6 +113,12 @@ option(INSTALL_PKGCONFIG "Install pkgconfig file" ON)
 option(INSTALL_CMAKE_PACKAGE "Install cmake package files" ON)
 option(INSTALL_EXAMPLES "Install example files" ON)
 
+# QuestPDF: export only the functions that QuestPDF calls instead of the whole public
+# API. Programs that use the C++ API of the shared library (the qpdf command-line tool,
+# the examples and the tests) do not link against a library built this way.
+option(QUESTPDF_LIMIT_EXPORTS
+  "Export only the functions listed in libqpdf/questpdf_exports.txt" OFF)
+
 option(FUTURE "Include ABI-breaking changes CONSIDERED for the next major release" OFF)
 option(CXX_NEXT "Build with next C++ standard version" OFF)
 
@@ -433,6 +439,7 @@ elseif(CMAKE_BUILD_TYPE)
 endif()
 message(STATUS "  build shared libraries: ${BUILD_SHARED_LIBS}")
 message(STATUS "  build static libraries: ${BUILD_STATIC_LIBS}")
+message(STATUS "  limit exports to the QuestPDF list: ${QUESTPDF_LIMIT_EXPORTS}")
 message(STATUS "  build manual: ${BUILD_DOC}")
 message(STATUS "  compiler warnings are errors: ${WERROR}")
 message(STATUS "  QTC test coverage: ${ENABLE_QTC}")
