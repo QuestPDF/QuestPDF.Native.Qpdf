@@ -8,7 +8,6 @@
 
 # Compatibility check
 questpdf_get_compatibility_version
-questpdf_check_compatibility_by_calculating_sum
 
 # Jobs
 qpdfjob_init
