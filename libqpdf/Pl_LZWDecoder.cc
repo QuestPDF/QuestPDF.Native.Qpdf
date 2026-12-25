@@ -3,10 +3,18 @@
 #include <qpdf/QIntC.hh>
 #include <qpdf/QTC.hh>
 #include <qpdf/Util.hh>
+#include <qpdf/global_private.hh>
 #include <cstring>
 #include <stdexcept>
 
 using namespace qpdf;
+
+namespace
+{
+    // QuestPDF: qpdf has no limit for LZW, which can expand data even more than Flate. The Flate limit
+    // applies to both; SF_FlateLzwDecode already uses it for the decode parameters of both.
+    unsigned long long const& memory_limit{global::Limits::flate_max_memory()};
+} // namespace
 
 Pl_LZWDecoder::Pl_LZWDecoder(char const* identifier, Pipeline* next, bool early_code_change) :
     Pipeline(identifier, next),
@@ -122,6 +130,16 @@ Pl_LZWDecoder::addToTable(unsigned char c)
 }
 
 void
+Pl_LZWDecoder::writeNext(unsigned char const* data, size_t len)
+{
+    written += len;
+    if (memory_limit && written > memory_limit) {
+        throw std::runtime_error("Pl_LZWDecoder memory limit exceeded");
+    }
+    next()->write(data, len);
+}
+
+void
 Pl_LZWDecoder::handleCode(unsigned int code)
 {
     if (eod) {
@@ -168,14 +186,14 @@ Pl_LZWDecoder::handleCode(unsigned int code)
 
         if (code < 256) {
             auto ch = static_cast<unsigned char>(code);
-            next()->write(&ch, 1);
+            writeNext(&ch, 1);
         } else {
             unsigned int idx = code - 258;
             if (idx >= table.size()) {
                 throw std::runtime_error("Pl_LZWDecoder::handleCode: table overflow");
             }
             Buffer& b = table.at(idx);
-            next()->write(b.getBuffer(), b.getSize());
+            writeNext(b.getBuffer(), b.getSize());
         }
     }
 

@@ -29,9 +29,20 @@ $td->runtest("check output",
              {$td->FILE => "tmp"},
              {$td->FILE => "lzw2.out"});
 
+$td->runtest("decode: exactly at memory limit",
+             {$td->COMMAND => "lzw lzw1.in tmp --memory-limit 175233"},
+             {$td->STRING => "",
+              $td->EXIT_STATUS => 0});
+
+$td->runtest("decode: over memory limit",
+             {$td->COMMAND => "lzw lzw1.in tmp --memory-limit 175232"},
+             {$td->STRING => "Pl_LZWDecoder memory limit exceeded\n",
+              $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+
 cleanup();
 
-$td->report(4);
+$td->report(6);
 
 sub cleanup
 {

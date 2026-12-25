@@ -17,6 +17,7 @@ class Pl_LZWDecoder final: public Pipeline
   private:
     void sendNextCode();
     void handleCode(unsigned int code);
+    void writeNext(unsigned char const* data, size_t len);
     unsigned char getFirstChar(unsigned int code);
     void addToTable(unsigned char next);
 
@@ -33,6 +34,7 @@ class Pl_LZWDecoder final: public Pipeline
     bool eod{false};
     std::vector<Buffer> table;
     unsigned int last_code{256};
+    unsigned long long written{0};
 };
 
 #endif // PL_LZWDECODER_HH

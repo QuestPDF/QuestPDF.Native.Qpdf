@@ -1,5 +1,6 @@
 #include <qpdf/Pl_LZWDecoder.hh>
 
+#include <qpdf/Pl_Flate.hh>
 #include <qpdf/Pl_StdioFile.hh>
 #include <qpdf/QUtil.hh>
 #include <cstdlib>
@@ -13,9 +14,13 @@ main(int argc, char* argv[])
     if ((argc == 4) && (strcmp(argv[3], "--no-early-code-change") == 0)) {
         early_code_change = false;
     }
+    if ((argc == 5) && (strcmp(argv[3], "--memory-limit") == 0)) {
+        // The Flate limit also applies to LZW.
+        Pl_Flate::memory_limit(QUtil::string_to_ull(argv[4]));
+    }
 
     if (argc < 3) {
-        std::cerr << "Usage: lzw infile outfile [ --no-early-code-change ]" << '\n';
+        std::cerr << "Usage: lzw infile outfile [ --no-early-code-change | --memory-limit n ]" << '\n';
         exit(2);
     }
 
