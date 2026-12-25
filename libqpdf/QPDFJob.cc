@@ -2014,13 +2014,24 @@ QPDFJob::processInputSource(
     doProcess(pdf, fn, password, false, used_for_input, false);
 }
 
+// QUtil::parse_numrange takes a maximum of 0 to mean that the maximum is not known, and then
+// accepts any number. A file with no pages has no valid page number, so a range can't select
+// anything from it; its numbers would be used as indexes into an empty list of pages.
+static std::vector<int>
+parse_page_range(std::string const& range, int n_pages)
+{
+    if (n_pages == 0 && !range.empty()) {
+        throw std::runtime_error("the file has no pages");
+    }
+    return QUtil::parse_numrange(range.data(), n_pages);
+}
+
 void
 QPDFJob::validateUnderOverlay(QPDF& pdf, UnderOverlay* uo)
 {
     processFile(uo->pdf, uo->filename.data(), uo->password.data(), true, false);
     try {
-        uo->to_pagenos =
-            QUtil::parse_numrange(uo->to_nr.data(), static_cast<int>(pdf.doc().pages().size()));
+        uo->to_pagenos = parse_page_range(uo->to_nr, static_cast<int>(pdf.doc().pages().size()));
     } catch (std::runtime_error& e) {
         throw std::runtime_error(
             "parsing numeric range for " + uo->which + " \"to\" pages: " + e.what());
@@ -2030,9 +2041,9 @@ QPDFJob::validateUnderOverlay(QPDF& pdf, UnderOverlay* uo)
             uo->from_nr = uo->repeat_nr;
         }
         int uo_npages = static_cast<int>(uo->pdf->doc().pages().size());
-        uo->from_pagenos = QUtil::parse_numrange(uo->from_nr.data(), uo_npages);
+        uo->from_pagenos = parse_page_range(uo->from_nr, uo_npages);
         if (!uo->repeat_nr.empty()) {
-            uo->repeat_pagenos = QUtil::parse_numrange(uo->repeat_nr.data(), uo_npages);
+            uo->repeat_pagenos = parse_page_range(uo->repeat_nr, uo_npages);
         }
     } catch (std::runtime_error& e) {
         throw std::runtime_error(
@@ -2666,7 +2677,7 @@ QPDFJob::Inputs::process_all(QPDFJob& job)
             }
             try {
                 selection.selected_pages =
-                    QUtil::parse_numrange(selection.range.data(), selection.input().n_pages);
+                    parse_page_range(selection.range, selection.input().n_pages);
             } catch (std::runtime_error& e) {
                 throw std::runtime_error(
                     "parsing numeric range for " + selection.filename() + ": " + e.what());
