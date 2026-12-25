@@ -359,8 +359,18 @@ namespace
             }
         }
 
+        // The writer calls finish() more than once, and when it generates a deterministic ID also
+        // from a destructor, where an exception thrown by the output function would terminate the
+        // program. So finish() passes nothing on; writeOutfile calls close() once the writer is
+        // done.
         void
         finish() final
+        {
+        }
+
+        // Passes the rest of the output on.
+        void
+        close()
         {
             flush();
         }
@@ -3284,6 +3294,9 @@ QPDFJob::writeOutfile(QPDF& pdf)
         }
         setWriterOptions(w);
         w.write();
+        if (buffer_out) {
+            buffer_out->close();
+        }
     }
     if (!m->outfilename.empty()) {
         doIfVerbose([&](Pipeline& v, std::string const& prefix) {
