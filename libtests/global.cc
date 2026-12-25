@@ -173,7 +173,7 @@ test_1(QPDF&, char const*)
     assert(dct_throw_on_corrupt_data());
 
     // Check default for PNG memory limit
-    assert(png_max_memory() == 0);
+    assert(png_max_memory() == 1'000'000);
 
     // Check default for document max warnings (0 == no limit)
     assert(doc_max_warnings() == 0);
@@ -185,7 +185,7 @@ test_1(QPDF&, char const*)
     assert(run_length_max_memory() == 0);
 
     // Check default for TIFF memory limit
-    assert(tiff_max_memory() == 0);
+    assert(tiff_max_memory() == 1'000'000);
 
     // Set DCT limits and throw flag via global limits and verify
     dct_max_memory(123456);
