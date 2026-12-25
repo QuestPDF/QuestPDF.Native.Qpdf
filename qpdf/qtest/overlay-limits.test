@@ -1,0 +1,106 @@
+#!/usr/bin/env perl
+require 5.008;
+use warnings;
+use strict;
+
+unshift(@INC, '.');
+require qpdf_test_helpers;
+
+chdir("qpdf") or die "chdir testdir failed: $!\n";
+
+require TestDriver;
+
+cleanup();
+
+# QuestPDF: the drawing instructions of a page are limited in total to 4 MiB for an overlay or
+# underlay page and to 32 MiB for the page it is applied to.
+
+my $td = new TestDriver('overlay-limits');
+
+my $mib = 1024 * 1024;
+
+# Write a PDF with one page whose content streams have the given sizes. They are not compressed. The
+# newlines that qpdf adds between content streams aren't needed since each one ends with a newline.
+sub make_pdf
+{
+    my ($file, $resources, $extra, @sizes) = @_;
+    my $n = 4;
+    my @contents = map { $n++ . " 0 R" } @sizes;
+    my @objects = (
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]" .
+        " /Resources << $resources >> /Contents [@contents] >>");
+    foreach my $size (@sizes)
+    {
+        my $data = (" " x ($size - 1)) . "\n";
+        push(@objects, "<< /Length $size >>\nstream\n${data}endstream");
+    }
+    push(@objects, $extra) if $extra;
+    my $pdf = "%PDF-1.7\n";
+    my $xref = sprintf("xref\n0 %d\n0000000000 65535 f \n", 1 + scalar(@objects));
+    my $i = 0;
+    foreach my $object (@objects)
+    {
+        $xref .= sprintf("%010d 00000 n \n", length($pdf));
+        $pdf .= ++$i . " 0 obj\n$object\nendobj\n";
+    }
+    my $offset = length($pdf);
+    $pdf .= $xref . "trailer << /Size " . (1 + $i) . " /Root 1 0 R >>\n" .
+        "startxref\n$offset\n%%EOF\n";
+    open(my $fh, '>', $file) or die "can't create $file: $!\n";
+    binmode $fh;
+    print $fh $pdf;
+    close($fh);
+}
+
+sub too_large
+{
+    my ($page, $limit) = @_;
+    return {$td->STRING => "qpdf: $page has more than $limit MiB of drawing instructions;" .
+                " simplify its vector graphics or convert them to images\n",
+            $td->EXIT_STATUS => 2};
+}
+
+my $ok = {$td->STRING => "", $td->EXIT_STATUS => 0};
+my $image_size = 40 * $mib;
+my $image = "<< /Type /XObject /Subtype /Image /Width 8192 /Height 5120 /BitsPerComponent 8" .
+    " /ColorSpace /DeviceGray /Length $image_size >>\nstream\n" .
+    ("\0" x $image_size) . "\nendstream";
+
+make_pdf("a.pdf", "", "", 10);
+make_pdf("b.pdf", "", "", 4 * $mib);
+make_pdf("c.pdf", "", "", 4 * $mib + 1);
+make_pdf("d.pdf", "", "", 2 * $mib, 2 * $mib + 1);
+make_pdf("e.pdf", "", "", 32 * $mib);
+make_pdf("f.pdf", "", "", 16 * $mib, 16 * $mib + 1);
+make_pdf("g.pdf", "/XObject << /Im1 5 0 R >>", $image, 10);
+
+my $base_page = "page 1, which has an overlay or underlay,";
+my @cases = (
+    ["overlay at limit", "a.pdf --overlay b.pdf --", $ok],
+    ["overlay over limit", "a.pdf --overlay c.pdf --",
+     too_large("overlay file c.pdf: page 1", 4)],
+    ["underlay over limit", "a.pdf --underlay c.pdf --",
+     too_large("underlay file c.pdf: page 1", 4)],
+    ["overlay streams over limit in total", "a.pdf --overlay d.pdf --",
+     too_large("overlay file d.pdf: page 1", 4)],
+    ["destination at limit", "e.pdf --overlay a.pdf --", $ok],
+    ["destination streams over limit in total", "f.pdf --overlay a.pdf --",
+     too_large($base_page, 32)],
+    ["no limit without overlay", "f.pdf", $ok],
+    ["image in overlay not limited", "a.pdf --overlay g.pdf --", $ok],
+    ["image in destination not limited", "g.pdf --overlay a.pdf --", $ok],
+    );
+
+foreach my $case (@cases)
+{
+    my ($description, $args, $expected) = @$case;
+    $td->runtest($description,
+                 {$td->COMMAND => "qpdf $args h.pdf"},
+                 $expected,
+                 $td->NORMALIZE_NEWLINES);
+}
+
+cleanup();
+$td->report(scalar(@cases));

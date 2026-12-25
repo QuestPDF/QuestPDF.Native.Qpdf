@@ -2051,6 +2051,58 @@ QPDFJob::validateUnderOverlay(QPDF& pdf, UnderOverlay* uo)
     }
 }
 
+namespace
+{
+    // QuestPDF: the largest decompressed content (drawing instructions, not images or fonts) that a
+    // page may have in total. An overlay or underlay is typically a watermark or a letterhead. The page
+    // that it is applied to is part of the user's document and can be anything, but qpdf keeps the
+    // decompressed content of all of these pages in memory until it writes the output.
+    constexpr size_t MIB{1024 * 1024};
+    constexpr size_t MAX_UNDER_OVERLAY_CONTENT{4 * MIB};
+    constexpr size_t MAX_DESTINATION_CONTENT{32 * MIB};
+
+    // Counts the content of a page, and stores it if there is a string to store it in. Throws an
+    // exception when there is more than the limit.
+    class LimitedContent final: public Pipeline
+    {
+      public:
+        LimitedContent(std::string const& page, size_t limit, std::string* content = nullptr) :
+            Pipeline("page content", nullptr),
+            page(page),
+            limit(limit),
+            content(content)
+        {
+        }
+        ~LimitedContent() final = default;
+
+        void
+        write(unsigned char const* buf, size_t len) final
+        {
+            if (len > limit - size) {
+                throw std::runtime_error(
+                    page + " has more than " + std::to_string(limit / MIB) +
+                    " MiB of drawing instructions; simplify its vector graphics or convert them to "
+                    "images");
+            }
+            size += len;
+            if (content) {
+                content->append(reinterpret_cast<char const*>(buf), len);
+            }
+        }
+
+        void
+        finish() final
+        {
+        }
+
+      private:
+        std::string page;
+        size_t limit;
+        std::string* content;
+        size_t size{0};
+    };
+} // namespace
+
 std::string
 QPDFJob::doUnderOverlayForPage(
     QPDF& pdf,
@@ -2076,6 +2128,12 @@ QPDFJob::doUnderOverlayForPage(
         });
         QPDFPageObjectHelper from_page = pages.at(from_no.idx);
         if (!fo[from_no.no].contains(uo_idx)) {
+            // The form XObject reads the content only when the output is written, so that it isn't
+            // kept in memory. Check its size now.
+            LimitedContent check(
+                uo.which + " file " + uo.filename + ": page " + std::to_string(from_no.no),
+                MAX_UNDER_OVERLAY_CONTENT);
+            from_page.pipeContents(&check);
             fo[from_no.no][uo_idx] = pdf.copyForeignObject(from_page.getFormXObjectForPage());
         }
 
@@ -2168,7 +2226,12 @@ QPDFJob::handleUnderOverlay(QPDF& pdf)
         auto this_page_fo = dest_page.getFormXObjectForPage();
         // The resulting form xobject lazily reads the content from the original page, which we are
         // going to replace. Therefore, we have to explicitly copy it.
-        auto content_data = this_page_fo.getRawStreamData();
+        std::string content_data;
+        LimitedContent limited_content(
+            "page " + std::to_string(dest_page_no.no) + ", which has an overlay or underlay,",
+            MAX_DESTINATION_CONTENT,
+            &content_data);
+        dest_page.pipeContents(&limited_content);
         this_page_fo.replaceStreamData(content_data, QPDFObjectHandle(), QPDFObjectHandle());
         auto resources = dest_page.getObjectHandle().replaceKeyAndGetNew(
             "/Resources", Dictionary({{"/XObject", Dictionary({{"/Fx0", this_page_fo}})}}));
