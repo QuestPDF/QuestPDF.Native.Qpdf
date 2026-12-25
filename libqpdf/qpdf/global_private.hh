@@ -183,12 +183,15 @@ namespace qpdf::global
         bool max_stream_filters_set_{false};
         long dct_max_memory_{0};                      // constraint to uint32_t range in setter
         int dct_max_progressive_scans_{0};            // constraint to uint32_t range in setter
-        unsigned long long flate_max_memory_{0};      // constraint to uint32_t range in setter
+        // QuestPDF: qpdf has no limit for the size that a compressed stream may have once it is
+        // decompressed, and a stream can be about 1,000 times larger than it is stored. These are the
+        // limits for one stream: 32 MiB for Flate and 16 MiB for RunLength.
+        unsigned long long flate_max_memory_{32 * 1024 * 1024}; // constraint to uint32_t range in setter
         // QuestPDF: qpdf has no limit for the predictors by default. A file of under 1 KB that declares
         // a huge row then makes qpdf allocate several GiB as soon as it is opened. The value is the
         // one that qpdf sets in fuzz mode; it allows rows of up to 500,000 bytes.
         unsigned long long png_max_memory_{1'000'000}; // constraint to uint32_t range in setter
-        unsigned long long run_length_max_memory_{0}; // constraint to uint32_t range in setter
+        unsigned long long run_length_max_memory_{16 * 1024 * 1024}; // constraint to uint32_t range in setter
         unsigned long long tiff_max_memory_{1'000'000}; // constraint to uint32_t range in setter
     };
 

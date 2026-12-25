@@ -179,10 +179,10 @@ test_1(QPDF&, char const*)
     assert(doc_max_warnings() == 0);
 
     // Check default for Flate memory limit
-    assert(flate_max_memory() == 0);
+    assert(flate_max_memory() == 32 * 1024 * 1024);
 
     // Check default for RunLength memory limit
-    assert(run_length_max_memory() == 0);
+    assert(run_length_max_memory() == 16 * 1024 * 1024);
 
     // Check default for TIFF memory limit
     assert(tiff_max_memory() == 1'000'000);
